@@ -1,21 +1,46 @@
-import { useEffect, useState } from 'react'
-import { Download, History, Settings2, Trash2 } from 'lucide-react'
-import { clearAllLocalData, clearLearningData, exportLearningData, getAppSettings, saveSetting } from '../../services/db'
+import { type ChangeEvent, useCallback, useEffect, useRef, useState } from 'react'
+import { Download, History, Settings2, Trash2, Upload } from 'lucide-react'
+import {
+  clearAllLocalData,
+  clearLearningData,
+  exportLearningData,
+  getAppSettings,
+  importLearningData,
+  parseLearningDataImport,
+  saveSetting,
+  type ParsedLearningBackup
+} from '../../services/db'
 import type { AppSettings } from '../../types'
 
 type Tab = 'history' | 'settings'
 type ClearScope = 'learning' | 'all'
+interface PendingImport {
+  fileName: string
+  parsed: ParsedLearningBackup
+}
+interface ImportStatus {
+  kind: 'success' | 'error'
+  text: string
+}
 
 export default function ParentPage() {
   const [tab, setTab] = useState<Tab>('history')
   const [appSettings, setAppSettings] = useState<AppSettings>()
   const [confirmClear, setConfirmClear] = useState<ClearScope>()
+  const [pendingImport, setPendingImport] = useState<PendingImport>()
+  const [importing, setImporting] = useState(false)
+  const [importStatus, setImportStatus] = useState<ImportStatus>()
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
+  const loadParentData = useCallback(async () => {
+    const nextAppSettings = await getAppSettings()
+    setAppSettings(nextAppSettings)
+    document.documentElement.classList.toggle('reduce-motion', nextAppSettings.reducedMotion)
+  }, [])
 
   useEffect(() => {
-    void Promise.all([
-      getAppSettings().then(setAppSettings),
-    ])
-  }, [])
+    void loadParentData()
+  }, [loadParentData])
 
   const updateApp = async (patch: Partial<AppSettings>) => {
     if (!appSettings) return
@@ -33,6 +58,44 @@ export default function ParentPage() {
     anchor.download = `kids-learning-${new Date().toISOString().slice(0, 10)}.json`
     anchor.click()
     URL.revokeObjectURL(url)
+  }
+
+  const handleImportFile = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    setImportStatus(undefined)
+    try {
+      const text = await file.text()
+      const json: unknown = JSON.parse(text)
+      const parsed = parseLearningDataImport(json)
+      setPendingImport({ fileName: file.name, parsed })
+    } catch (error) {
+      const message = error instanceof SyntaxError
+        ? '导入失败：文件内容不是有效的 JSON'
+        : error instanceof Error
+          ? error.message
+          : '导入失败：无法解析备份文件'
+      setImportStatus({ kind: 'error', text: message })
+    }
+  }
+
+  const confirmImport = async () => {
+    if (!pendingImport || importing) return
+    setImporting(true)
+    setImportStatus(undefined)
+    try {
+      const result = await importLearningData(pendingImport.parsed.data)
+      await loadParentData()
+      setPendingImport(undefined)
+      setImportStatus({ kind: 'success', text: `导入成功，已恢复 ${result.totalRecords} 条记录` })
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '导入失败，请检查文件后重试'
+      setPendingImport(undefined)
+      setImportStatus({ kind: 'error', text: message })
+    } finally {
+      setImporting(false)
+    }
   }
 
   const clear = async () => {
@@ -67,8 +130,25 @@ export default function ParentPage() {
         <section className="parent-section">
           <div className="section-toolbar">
             <h3>唐诗朗读</h3>
-            <button className="button compact secondary" onClick={download}><Download size={19} /> 导出数据</button>
+            <div className="toolbar-actions">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".json,application/json"
+                className="sr-only"
+                onChange={(event) => void handleImportFile(event)}
+              />
+              <button className="button compact secondary" onClick={() => fileInputRef.current?.click()}>
+                <Upload size={19} /> 导入数据
+              </button>
+              <button className="button compact secondary" onClick={download}><Download size={19} /> 导出数据</button>
+            </div>
           </div>
+          {importStatus && (
+            <div className={`import-status ${importStatus.kind}`} role="status">
+              {importStatus.text}
+            </div>
+          )}
           <div className="empty-state">朗读记录已保存在本地，点击导出数据查看详情</div>
         </section>
       ) : (
@@ -85,6 +165,26 @@ export default function ParentPage() {
             <button className="button danger" onClick={() => setConfirmClear('all')}><Trash2 size={19} /> 全部清除</button>
           </div>
         </section>
+      )}
+
+      {pendingImport && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true">
+          <div className="modal">
+            <Upload size={34} />
+            <h2>确定导入并覆盖本地数据？</h2>
+            <p>
+              文件：{pendingImport.fileName}（共 {pendingImport.parsed.totalRecords} 条记录
+              {pendingImport.parsed.exportedAt ? `，导出于 ${new Date(pendingImport.parsed.exportedAt).toLocaleString('zh-CN')}` : ''}
+              ）。导入将覆盖当前设备上的全部学习记录、徽章、糖果、已购装扮和家长设置，此操作无法撤销。
+            </p>
+            <div className="modal-actions">
+              <button className="button secondary" disabled={importing} onClick={() => setPendingImport(undefined)}>取消</button>
+              <button className="button primary" disabled={importing} onClick={() => void confirmImport()}>
+                {importing ? '导入中...' : '确定导入'}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {confirmClear && (
