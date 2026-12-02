@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Award, BookOpen, Gem, LockKeyhole, Mic2, Settings, Shirt } from 'lucide-react'
+import { Award, BookOpen, Gem, Hash, LayoutGrid, LockKeyhole, Mic2, Settings, Shirt, TrainFront } from 'lucide-react'
 import { db } from '../services/db'
 import { randomPngAsset } from '../assets/pngAssets'
 import { getCandyBalance } from '../services/economy'
@@ -91,6 +91,21 @@ export default function HomePage() {
           <span className="path-icon"><Mic2 size={54} strokeWidth={2.4} /></span>
           <span><strong>英语跟我读</strong><small>看图、听音、开口说</small></span>
           <span className="go-chip">闯关</span>
+        </a>
+        <a className="path-tile counting-tile" href="/#/counting">
+          <span className="path-icon"><Hash size={50} strokeWidth={2.3} /></span>
+          <span><strong>数一数 & 比大小</strong><small>点一点数数、比多少、看图加法</small></span>
+          <span className="go-chip">数数</span>
+        </a>
+        <a className="path-tile pattern-tile" href="/#/pattern">
+          <span className="path-icon"><TrainFront size={50} strokeWidth={2.2} /></span>
+          <span><strong>找规律小火车</strong><small>观察图案顺序，补齐小火车车厢</small></span>
+          <span className="go-chip">出发</span>
+        </a>
+        <a className="path-tile memory-tile" href="/#/memory">
+          <span className="path-icon"><LayoutGrid size={50} strokeWidth={2.2} /></span>
+          <span><strong>记忆翻翻乐</strong><small>翻牌找好朋友，中英双语播报</small></span>
+          <span className="go-chip">翻牌</span>
         </a>
       </section>
       <a className="stamp-entry" href="/#/stamps">

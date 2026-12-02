@@ -62,7 +62,7 @@ export interface WordProgress {
   masteredAt: number
 }
 
-export type StampSource = 'math' | 'english' | 'sudoku' | 'poetry'
+export type StampSource = 'math' | 'english' | 'sudoku' | 'poetry' | 'counting' | 'pattern' | 'memory'
 export type StampStatus = 'claimed' | 'failed'
 export type StampFailureReason = 'NOT_PERFECT' | 'QUOTA_EXCEEDED'
 
@@ -104,7 +104,17 @@ export interface CandyWallet {
 }
 
 export type CandyTransactionType = 'reward' | 'spend'
-export type CandySource = 'math-answer' | 'english-word' | 'sudoku-complete' | 'poetry-reading' | 'stamp-exchange' | 'shop-sale' | 'shop'
+export type CandySource =
+  | 'math-answer'
+  | 'english-word'
+  | 'sudoku-complete'
+  | 'poetry-reading'
+  | 'counting'
+  | 'pattern'
+  | 'memory'
+  | 'stamp-exchange'
+  | 'shop-sale'
+  | 'shop'
 
 export interface CandyTransaction {
   id: string

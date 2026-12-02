@@ -8,9 +8,12 @@ const SOURCE_LIMITS: Record<StampSource, number> = {
   math: 2,
   english: 1,
   sudoku: 1,
-  poetry: 2
+  poetry: 2,
+  counting: 1,
+  pattern: 1,
+  memory: 1
 }
-const DAILY_LIMIT = 6
+const DAILY_LIMIT = 9
 
 export function localDate(timestamp = Date.now()) {
   const date = new Date(timestamp)

@@ -49,14 +49,35 @@ export function speakWord(entry: WordEntry, enabled = true) {
 }
 
 export function speakPoetry(text: string, enabled = true) {
+  speakChinese(text, enabled, 0.5)
+}
+
+export function speakChinese(text: string, enabled = true, rate = 0.82) {
   if (!enabled || !('speechSynthesis' in window)) return
   window.speechSynthesis.cancel()
   const utterance = new SpeechSynthesisUtterance(text)
   utterance.lang = 'zh-CN'
-  utterance.rate = 0.5
+  utterance.rate = rate
   const mandarinVoice = selectMandarinVoice(window.speechSynthesis.getVoices())
   if (mandarinVoice) utterance.voice = mandarinVoice
   window.speechSynthesis.speak(utterance)
+}
+
+export function speakBilingual(zh: string, en: string, enabled = true) {
+  if (!enabled || !('speechSynthesis' in window)) return
+  window.speechSynthesis.cancel()
+  const zhUtterance = new SpeechSynthesisUtterance(zh)
+  zhUtterance.lang = 'zh-CN'
+  zhUtterance.rate = 0.85
+  const mandarinVoice = selectMandarinVoice(window.speechSynthesis.getVoices())
+  if (mandarinVoice) zhUtterance.voice = mandarinVoice
+
+  const enUtterance = new SpeechSynthesisUtterance(en)
+  enUtterance.lang = 'en-US'
+  enUtterance.rate = 0.72
+
+  window.speechSynthesis.speak(zhUtterance)
+  window.speechSynthesis.speak(enUtterance)
 }
 
 export function selectMandarinVoice(voices: SpeechSynthesisVoice[]) {

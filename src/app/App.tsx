@@ -3,6 +3,9 @@ import { ArrowLeft, RefreshCw } from 'lucide-react'
 import HomePage from './HomePage'
 import TangPoetryPage from '../features/poetry/TangPoetryPage'
 import WordsPage from '../features/words/WordsPage'
+import CountingPage from '../features/counting/CountingPage'
+import PatternPage from '../features/pattern/PatternPage'
+import MemoryPage from '../features/memory/MemoryPage'
 import ParentPage from '../features/parent/ParentPage'
 import StampsPage from '../features/stamps/StampsPage'
 import DressUpPage from '../features/dressup/DressUpPage'
@@ -43,6 +46,9 @@ export default function App() {
       <main>
         {path === '/poetry' ? <TangPoetryPage /> :
           path === '/words' ? <WordsPage /> :
+          path === '/counting' ? <CountingPage /> :
+          path === '/pattern' ? <PatternPage /> :
+          path === '/memory' ? <MemoryPage /> :
           path === '/parent' ? <ParentPage /> :
           path === '/stamps' ? <StampsPage /> :
           path === '/dress-up' ? <DressUpPage /> :

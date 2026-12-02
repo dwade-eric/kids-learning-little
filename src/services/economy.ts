@@ -5,7 +5,10 @@ const DAILY_REWARD_LIMITS: Partial<Record<CandySource, number>> = {
   'math-answer': 20,
   'english-word': 20,
   'sudoku-complete': 24,
-  'poetry-reading': 100
+  'poetry-reading': 100,
+  counting: 10,
+  pattern: 10,
+  memory: 10
 }
 
 function localDayRange(timestamp = Date.now()) {
