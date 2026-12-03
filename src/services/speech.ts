@@ -74,7 +74,7 @@ export function speakBilingual(zh: string, en: string, enabled = true) {
 
   const enUtterance = new SpeechSynthesisUtterance(en)
   enUtterance.lang = 'en-US'
-  enUtterance.rate = 0.72
+  enUtterance.rate = 0.3
 
   window.speechSynthesis.speak(zhUtterance)
   window.speechSynthesis.speak(enUtterance)
