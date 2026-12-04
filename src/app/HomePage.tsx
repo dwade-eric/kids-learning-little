@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Award, BookOpen, Gem, Hash, LayoutGrid, LockKeyhole, Mic2, Settings, Shirt, TrainFront } from 'lucide-react'
+import { Award, BookOpen, Gem, Hash, Home, LayoutGrid, LockKeyhole, Mic2, Settings, Shirt, TrainFront } from 'lucide-react'
 import { db } from '../services/db'
 import { randomPngAsset } from '../assets/pngAssets'
 import { getCandyBalance } from '../services/economy'
@@ -53,6 +53,10 @@ export default function HomePage() {
           <h1>星芽学习乐园</h1>
         </div>
         <div className="home-actions">
+          <a className="dollhouse-entry" href="/#/dollhouse" aria-label="进入星芽玩具屋" title="星芽玩具屋">
+            <Home size={24} />
+            <span>玩具屋</span>
+          </a>
           <a className="dressup-entry" href="/#/dress-up" aria-label="进入公主变装" title="公主变装">
             <Shirt size={25} />
             <span><Gem size={14} fill="currentColor" /> {candyBalance}</span>

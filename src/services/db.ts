@@ -4,6 +4,10 @@ import type {
   AvatarAppearance,
   CandyTransaction,
   CandyWallet,
+  DollhouseGachaRecord,
+  DollhouseInventoryRow,
+  DollhousePlacement,
+  DollhouseState,
   EquipmentPurchase,
   MathAnswer,
   MathSession,
@@ -37,6 +41,10 @@ class KidsLearningDatabase extends Dexie {
   poemProgress!: EntityTable<PoemProgress, 'poemId'>
   poetryLevelProgress!: EntityTable<PoetryLevelProgress, 'levelId'>
   poetryReadingRecords!: EntityTable<PoetryReadingRecord, 'id'>
+  dollhouseState!: EntityTable<DollhouseState, 'id'>
+  dollhouseInventory!: EntityTable<DollhouseInventoryRow, 'itemId'>
+  dollhousePlacements!: EntityTable<DollhousePlacement, 'slotId'>
+  dollhouseGachaRecords!: EntityTable<DollhouseGachaRecord, 'id'>
 
   constructor() {
     super('kidsLearning')
@@ -91,6 +99,25 @@ class KidsLearningDatabase extends Dexie {
       poetryLevelProgress: 'levelId, status, planDate, completedAt',
       poetryReadingRecords: 'id, levelId, poemId, completedAt, [levelId+poemId]'
     })
+    this.version(6).stores({
+      mathSessions: 'id, status, startedAt',
+      mathAnswers: 'id, sessionId, [sessionId+questionIndex]',
+      wordProgress: 'wordId, levelId, status',
+      appSettings: 'key, updatedAt',
+      stampRecords: 'id, source, taskId, status, awardDate, stampId, [awardDate+source]',
+      sudokuSessions: 'id, status, size, startedAt, completedAt',
+      candyWallet: 'id',
+      candyTransactions: 'id, type, source, referenceId, createdAt',
+      equipmentPurchases: 'itemId, slot, purchasedAt',
+      avatarAppearance: 'id, updatedAt',
+      poemProgress: 'poemId, firstLearnedAt, lastReviewedAt',
+      poetryLevelProgress: 'levelId, status, planDate, completedAt',
+      poetryReadingRecords: 'id, levelId, poemId, completedAt, [levelId+poemId]',
+      dollhouseState: 'id',
+      dollhouseInventory: 'itemId, familyId, tier, ownedCount, everOwned',
+      dollhousePlacements: 'slotId, sceneId, itemId',
+      dollhouseGachaRecords: 'id, batchId, awardDate, itemId, createdAt'
+    })
   }
 }
 
@@ -136,7 +163,11 @@ export async function clearAllLocalData() {
       db.avatarAppearance,
       db.poemProgress,
       db.poetryLevelProgress,
-      db.poetryReadingRecords
+      db.poetryReadingRecords,
+      db.dollhouseState,
+      db.dollhouseInventory,
+      db.dollhousePlacements,
+      db.dollhouseGachaRecords
     ],
     async () => {
       await Promise.all([
@@ -152,7 +183,11 @@ export async function clearAllLocalData() {
         db.avatarAppearance.clear(),
         db.poemProgress.clear(),
         db.poetryLevelProgress.clear(),
-        db.poetryReadingRecords.clear()
+        db.poetryReadingRecords.clear(),
+        db.dollhouseState.clear(),
+        db.dollhouseInventory.clear(),
+        db.dollhousePlacements.clear(),
+        db.dollhouseGachaRecords.clear()
       ])
     }
   )
@@ -176,6 +211,10 @@ export interface LearningDataBackup {
   poems: PoemProgress[]
   poetryLevels: PoetryLevelProgress[]
   poetryReadings: PoetryReadingRecord[]
+  dollhouseState?: DollhouseState[]
+  dollhouseInventory?: DollhouseInventoryRow[]
+  dollhousePlacements?: DollhousePlacement[]
+  dollhouseGachaRecords?: DollhouseGachaRecord[]
 }
 
 const BACKUP_ARRAY_FIELDS = [
@@ -191,7 +230,11 @@ const BACKUP_ARRAY_FIELDS = [
   'appearance',
   'poems',
   'poetryLevels',
-  'poetryReadings'
+  'poetryReadings',
+  'dollhouseState',
+  'dollhouseInventory',
+  'dollhousePlacements',
+  'dollhouseGachaRecords'
 ] as const
 
 export interface ParsedLearningBackup {
@@ -233,10 +276,14 @@ export function parseLearningDataImport(raw: unknown): ParsedLearningBackup {
     appearance: (record.appearance as AvatarAppearance[] | undefined) ?? [],
     poems: (record.poems as PoemProgress[] | undefined) ?? [],
     poetryLevels: (record.poetryLevels as PoetryLevelProgress[] | undefined) ?? [],
-    poetryReadings: (record.poetryReadings as PoetryReadingRecord[] | undefined) ?? []
+    poetryReadings: (record.poetryReadings as PoetryReadingRecord[] | undefined) ?? [],
+    dollhouseState: (record.dollhouseState as DollhouseState[] | undefined) ?? [],
+    dollhouseInventory: (record.dollhouseInventory as DollhouseInventoryRow[] | undefined) ?? [],
+    dollhousePlacements: (record.dollhousePlacements as DollhousePlacement[] | undefined) ?? [],
+    dollhouseGachaRecords: (record.dollhouseGachaRecords as DollhouseGachaRecord[] | undefined) ?? []
   }
 
-  const totalRecords = BACKUP_ARRAY_FIELDS.reduce((sum, field) => sum + data[field].length, 0)
+  const totalRecords = BACKUP_ARRAY_FIELDS.reduce((sum, field) => sum + (data[field]?.length ?? 0), 0)
   return { data, totalRecords, exportedAt: data.exportedAt }
 }
 
@@ -259,7 +306,11 @@ export async function importLearningData(raw: unknown): Promise<ParsedLearningBa
       db.avatarAppearance,
       db.poemProgress,
       db.poetryLevelProgress,
-      db.poetryReadingRecords
+      db.poetryReadingRecords,
+      db.dollhouseState,
+      db.dollhouseInventory,
+      db.dollhousePlacements,
+      db.dollhouseGachaRecords
     ],
     async () => {
       await Promise.all([
@@ -275,7 +326,11 @@ export async function importLearningData(raw: unknown): Promise<ParsedLearningBa
         db.avatarAppearance.clear(),
         db.poemProgress.clear(),
         db.poetryLevelProgress.clear(),
-        db.poetryReadingRecords.clear()
+        db.poetryReadingRecords.clear(),
+        db.dollhouseState.clear(),
+        db.dollhouseInventory.clear(),
+        db.dollhousePlacements.clear(),
+        db.dollhouseGachaRecords.clear()
       ])
 
       const writes: Promise<unknown>[] = []
@@ -292,6 +347,10 @@ export async function importLearningData(raw: unknown): Promise<ParsedLearningBa
       if (data.poems.length) writes.push(db.poemProgress.bulkPut(data.poems))
       if (data.poetryLevels.length) writes.push(db.poetryLevelProgress.bulkPut(data.poetryLevels))
       if (data.poetryReadings.length) writes.push(db.poetryReadingRecords.bulkPut(data.poetryReadings))
+      if (data.dollhouseState?.length) writes.push(db.dollhouseState.bulkPut(data.dollhouseState))
+      if (data.dollhouseInventory?.length) writes.push(db.dollhouseInventory.bulkPut(data.dollhouseInventory))
+      if (data.dollhousePlacements?.length) writes.push(db.dollhousePlacements.bulkPut(data.dollhousePlacements))
+      if (data.dollhouseGachaRecords?.length) writes.push(db.dollhouseGachaRecords.bulkPut(data.dollhouseGachaRecords))
       await Promise.all(writes)
     }
   )
@@ -300,7 +359,25 @@ export async function importLearningData(raw: unknown): Promise<ParsedLearningBa
 }
 
 export async function exportLearningData() {
-  const [sessions, answers, words, settings, stamps, sudoku, wallet, candy, purchases, appearance, poems, poetryLevels, poetryReadings] = await Promise.all([
+  const [
+    sessions,
+    answers,
+    words,
+    settings,
+    stamps,
+    sudoku,
+    wallet,
+    candy,
+    purchases,
+    appearance,
+    poems,
+    poetryLevels,
+    poetryReadings,
+    dollhouseState,
+    dollhouseInventory,
+    dollhousePlacements,
+    dollhouseGachaRecords
+  ] = await Promise.all([
     db.mathSessions.toArray(),
     db.mathAnswers.toArray(),
     db.wordProgress.toArray(),
@@ -313,12 +390,16 @@ export async function exportLearningData() {
     db.avatarAppearance.toArray(),
     db.poemProgress.toArray(),
     db.poetryLevelProgress.toArray(),
-    db.poetryReadingRecords.toArray()
+    db.poetryReadingRecords.toArray(),
+    db.dollhouseState.toArray(),
+    db.dollhouseInventory.toArray(),
+    db.dollhousePlacements.toArray(),
+    db.dollhouseGachaRecords.toArray()
   ])
   return {
     exportedAt: new Date().toISOString(),
     appVersion: '1.0.0',
-    databaseVersion: 5,
+    databaseVersion: 6,
     speechRecognitionSupported: typeof window !== 'undefined' && Boolean(window.SpeechRecognition || window.webkitSpeechRecognition),
     sessions,
     answers,
@@ -329,6 +410,13 @@ export async function exportLearningData() {
     wallet,
     candy,
     purchases,
-    appearance, poems, poetryLevels, poetryReadings
+    appearance,
+    poems,
+    poetryLevels,
+    poetryReadings,
+    dollhouseState,
+    dollhouseInventory,
+    dollhousePlacements,
+    dollhouseGachaRecords
   }
 }

@@ -62,4 +62,43 @@ describe('learning data export & import', () => {
 
     expect((await db.candyWallet.get('primary'))?.balance).toBe(66)
   })
+
+  it('imports legacy v5 backups without dollhouse fields and round-trips v6 dollhouse data', async () => {
+    await importLearningData({
+      databaseVersion: 5,
+      wallet: [{ id: 'primary', balance: 120, updatedAt: 1000 }]
+    })
+    expect((await db.candyWallet.get('primary'))?.balance).toBe(120)
+    expect(await db.dollhouseState.count()).toBe(0)
+
+    await db.dollhouseState.put({
+      id: 'primary',
+      level: 3,
+      cozyScore: 150,
+      diamonds: 12,
+      weatherMode: 'sunny',
+      princessVisitEnabled: false,
+      storageCapacity: 24,
+      storageExpandTier: 1,
+      unlockedSlotIds: ['f1-large-1'],
+      paidSlotUnlockCount: 1,
+      slotUnlockTickets: 1,
+      freeGachaTickets: 2,
+      gachaTotalCount: 5,
+      gachaPityT3: 0,
+      gachaPityT4: 5,
+      gachaPityT5: 5,
+      claimedMilestoneLevels: [1, 2, 3],
+      completedFamilyIds: [],
+      updatedAt: 2000
+    })
+
+    const exported = await exportLearningData()
+    expect(exported.databaseVersion).toBe(6)
+    await clearAllLocalData()
+    await importLearningData(exported)
+    const restored = await db.dollhouseState.get('primary')
+    expect(restored?.level).toBe(3)
+    expect(restored?.diamonds).toBe(12)
+  })
 })

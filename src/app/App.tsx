@@ -9,6 +9,7 @@ import MemoryPage from '../features/memory/MemoryPage'
 import ParentPage from '../features/parent/ParentPage'
 import StampsPage from '../features/stamps/StampsPage'
 import DressUpPage from '../features/dressup/DressUpPage'
+import DollhousePage from '../features/dollhouse/DollhousePage'
 import { getAppSettings } from '../services/db'
 import { applyPwaUpdate, subscribePwaUpdate } from '../services/pwa'
 
@@ -32,9 +33,11 @@ export default function App() {
     })
   }, [])
 
+  const hideTopBar = path === '/' || path === '/dollhouse'
+
   return (
-    <div className="app-shell">
-      {path !== '/' && (
+    <div className={`app-shell ${path === '/dollhouse' ? 'dollhouse-shell' : ''}`}>
+      {!hideTopBar && (
         <header className="top-bar">
           <a className="icon-button" href="/#/" aria-label="返回首页">
             <ArrowLeft size={28} />
@@ -52,6 +55,7 @@ export default function App() {
           path === '/parent' ? <ParentPage /> :
           path === '/stamps' ? <StampsPage /> :
           path === '/dress-up' ? <DressUpPage /> :
+          path === '/dollhouse' ? <DollhousePage /> :
           <HomePage />}
       </main>
       {updateReady && (
