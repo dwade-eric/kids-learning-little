@@ -1,5 +1,5 @@
 import { type ChangeEvent, useCallback, useEffect, useRef, useState } from 'react'
-import { Download, History, Settings2, Trash2, Upload } from 'lucide-react'
+import { Candy, Download, Gift, History, Settings2, Trash2, Upload } from 'lucide-react'
 import {
   clearAllLocalData,
   clearLearningData,
@@ -10,9 +10,10 @@ import {
   saveSetting,
   type ParsedLearningBackup
 } from '../../services/db'
+import { getCandyBalance, grantCandyFromParent } from '../../services/economy'
 import type { AppSettings } from '../../types'
 
-type Tab = 'history' | 'settings'
+type Tab = 'history' | 'settings' | 'candy'
 type ClearScope = 'learning' | 'all'
 interface PendingImport {
   fileName: string
@@ -22,6 +23,7 @@ interface ImportStatus {
   kind: 'success' | 'error'
   text: string
 }
+const CANDY_PRESETS = [50, 100, 500, 1_000]
 
 export default function ParentPage() {
   const [tab, setTab] = useState<Tab>('history')
@@ -30,11 +32,20 @@ export default function ParentPage() {
   const [pendingImport, setPendingImport] = useState<PendingImport>()
   const [importing, setImporting] = useState(false)
   const [importStatus, setImportStatus] = useState<ImportStatus>()
+  const [candyBalance, setCandyBalance] = useState(0)
+  const [candyAmount, setCandyAmount] = useState('100')
+  const [candyMessage, setCandyMessage] = useState('')
+  const [grantingCandy, setGrantingCandy] = useState(false)
+  const candyGrantInFlight = useRef(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const loadParentData = useCallback(async () => {
-    const nextAppSettings = await getAppSettings()
+    const [nextAppSettings, balance] = await Promise.all([
+      getAppSettings(),
+      getCandyBalance()
+    ])
     setAppSettings(nextAppSettings)
+    setCandyBalance(balance)
     document.documentElement.classList.toggle('reduce-motion', nextAppSettings.reducedMotion)
   }, [])
 
@@ -105,11 +116,34 @@ export default function ParentPage() {
       await clearAllLocalData()
       const nextAppSettings = await getAppSettings()
       setAppSettings(nextAppSettings)
+      setCandyBalance(0)
+      setCandyMessage('')
       document.documentElement.classList.remove('reduce-motion')
     } else {
       await clearLearningData()
     }
     setConfirmClear(undefined)
+  }
+
+  const grantShopCandy = async () => {
+    const amount = Number(candyAmount)
+    if (!Number.isSafeInteger(amount) || amount <= 0 || candyGrantInFlight.current) {
+      setCandyMessage('请输入大于 0 的整数')
+      return
+    }
+    candyGrantInFlight.current = true
+    setGrantingCandy(true)
+    setCandyMessage('')
+    try {
+      const transaction = await grantCandyFromParent(amount)
+      setCandyBalance(transaction.balanceAfter)
+      setCandyMessage(`已发放 ${amount} 颗糖果`)
+    } catch {
+      setCandyMessage('发放失败，请重试')
+    } finally {
+      candyGrantInFlight.current = false
+      setGrantingCandy(false)
+    }
   }
 
   return (
@@ -123,6 +157,9 @@ export default function ParentPage() {
         </button>
         <button className={tab === 'settings' ? 'active' : ''} onClick={() => setTab('settings')}>
           <Settings2 size={20} /> 学习设置
+        </button>
+        <button className={tab === 'candy' ? 'active' : ''} onClick={() => setTab('candy')}>
+          <Candy size={20} /> 商城糖果
         </button>
       </div>
 
@@ -151,7 +188,7 @@ export default function ParentPage() {
           )}
           <div className="empty-state">朗读记录已保存在本地，点击导出数据查看详情</div>
         </section>
-      ) : (
+      ) : tab === 'settings' ? (
         <section className="parent-section settings-list">
           <h3>应用设置</h3>
           <SettingToggle label="发音与声音" checked={appSettings?.soundEnabled ?? true} onChange={(checked) => void updateApp({ soundEnabled: checked })} />
@@ -177,6 +214,48 @@ export default function ParentPage() {
             <div><strong>清除全部应用数据</strong><small>学习、奖励、装扮、玩具屋和设置都会删除</small></div>
             <button className="button danger" onClick={() => setConfirmClear('all')}><Trash2 size={19} /> 全部清除</button>
           </div>
+        </section>
+      ) : (
+        <section className="parent-section candy-admin">
+          <div className="candy-admin-balance">
+            <span>当前商城余额</span>
+            <strong><Candy size={26} /> {candyBalance}</strong>
+          </div>
+          <h3>发放额度</h3>
+          <div className="candy-presets" role="group" aria-label="常用糖果额度">
+            {CANDY_PRESETS.map((amount) => (
+              <button
+                className={candyAmount === String(amount) ? 'active' : ''}
+                key={amount}
+                onClick={() => {
+                  setCandyAmount(String(amount))
+                  setCandyMessage('')
+                }}
+              >
+                {amount}
+              </button>
+            ))}
+          </div>
+          <label className="candy-custom-amount">
+            <span>自定义额度</span>
+            <input
+              inputMode="numeric"
+              value={candyAmount}
+              onChange={(event) => {
+                setCandyAmount(event.target.value.replace(/\D/g, '').slice(0, 6))
+                setCandyMessage('')
+              }}
+              aria-label="发放糖果数量"
+            />
+          </label>
+          <button
+            className="button primary candy-grant-button"
+            disabled={grantingCandy || !candyAmount}
+            onClick={() => void grantShopCandy()}
+          >
+            <Gift size={20} /> {grantingCandy ? '发放中' : '发放糖果'}
+          </button>
+          <div className="candy-grant-message" role="status">{candyMessage}</div>
         </section>
       )}
 

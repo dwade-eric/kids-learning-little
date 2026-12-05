@@ -78,6 +78,18 @@ export async function grantCandy(
   })
 }
 
+export async function grantCandyFromParent(amount: number) {
+  if (!Number.isSafeInteger(amount) || amount <= 0) throw new Error('INVALID_CANDY_AMOUNT')
+  const requestId = crypto.randomUUID()
+  const result = await grantCandy(
+    `parent-grant:${requestId}`,
+    'parent-grant',
+    requestId,
+    amount
+  )
+  return result.transaction
+}
+
 export async function spendCandyInTransaction(
   id: string,
   referenceId: string,

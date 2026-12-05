@@ -124,6 +124,7 @@ export type CandySource =
   | 'dollhouse-gacha-refund'
   | 'dollhouse-milestone'
   | 'dollhouse-playground-play'
+  | 'parent-grant'
   | 'dollhouse-diamond-exchange'
 
 export interface CandyTransaction {
