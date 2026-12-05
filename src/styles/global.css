@@ -1300,13 +1300,21 @@ html.reduce-motion .animated-static-fallback { display: block; }
   height: 100%;
   overflow: hidden;
   background: #eaf7ff;
+  touch-action: none;
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   animation: dollhouse-scene-in .22s ease;
 }
 .dollhouse-svg {
   display: block;
   width: 100%;
   height: 100%;
+  touch-action: none;
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 .dollhouse-hud-top {
   position: absolute;
@@ -1578,11 +1586,16 @@ html.reduce-motion .animated-static-fallback { display: block; }
 .dollhouse-placed-item {
   cursor: grab;
   touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   outline: none;
   transition: filter .16s ease;
 }
 .dollhouse-placed-item.dragging {
   cursor: grabbing;
+  transition: none;
+  filter: none !important;
 }
 .dollhouse-transform-bar {
   position: absolute;
