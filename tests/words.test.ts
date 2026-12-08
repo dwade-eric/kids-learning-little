@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   LEVELS,
+  RANDOM_ROUND_SIZE,
   WORDS,
+  drawRandomWords,
   newWordsForLevel,
   reviewWordsForLevel,
   wordsForLevel
@@ -38,5 +40,17 @@ describe('English word catalog', () => {
     expect(ids(sameCycle)).toEqual(ids(firstCycle))
     expect(ids(nextCycle)).not.toEqual(ids(firstCycle))
     expect(new Set(ids(nextCycle))).toEqual(new Set(ids(firstCycle)))
+  })
+
+  it('draws 10 unique random Grade 1-2 words and avoids excluded ids for consecutive rounds', () => {
+    const round1 = drawRandomWords()
+    expect(round1).toHaveLength(RANDOM_ROUND_SIZE)
+    expect(new Set(round1.map((w) => w.id)).size).toBe(10)
+
+    const exclude = new Set(round1.map((w) => w.id))
+    const round2 = drawRandomWords(10, exclude)
+    expect(round2).toHaveLength(10)
+    expect(new Set(round2.map((w) => w.id)).size).toBe(10)
+    expect(round2.every((w) => !exclude.has(w.id))).toBe(true)
   })
 })

@@ -1,16 +1,19 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Check, ChevronLeft, ChevronRight, Lock, Mic, Star, Volume2 } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Candy, Check, ChevronLeft, ChevronRight, Mic, RotateCcw, Star, Volume2 } from 'lucide-react'
 import { db, getAppSettings } from '../../services/db'
-import { LEVELS, wordsForLevel } from '../../data/words'
+import { RANDOM_ROUND_SIZE, drawRandomWords } from '../../data/words'
 import { speakWord } from '../../services/speech'
 import { mediaAssetForStamp } from '../../assets/mediaAssets'
-import type { AppSettings, WordProgress } from '../../types'
-import type { StampReward } from '../../types'
-import { collectReading, completeWordReading } from './readingService'
+import type { AppSettings, StampReward, WordEntry, WordProgress } from '../../types'
+import { collectReading, completeWordReading, getTodayWordRewardStats } from './readingService'
 
 export default function WordsPage() {
   const [progress, setProgress] = useState<WordProgress[]>([])
-  const [selectedLevel, setSelectedLevel] = useState<number>()
+  const [roundWords, setRoundWords] = useState<WordEntry[]>([])
+  const [roundPassedIds, setRoundPassedIds] = useState<Set<string>>(new Set())
+  const [roundCandies, setRoundCandies] = useState(0)
+  const [roundFinished, setRoundFinished] = useState(false)
+  const [todayRewardedCount, setTodayRewardedCount] = useState(0)
   const [wordIndex, setWordIndex] = useState(0)
   const [attempts, setAttempts] = useState(0)
   const [status, setStatus] = useState<'idle' | 'listening' | 'retry' | 'passed' | 'network'>('idle')
@@ -19,21 +22,12 @@ export default function WordsPage() {
   const [candyEarned, setCandyEarned] = useState(0)
   const [dailyRewardExhausted, setDailyRewardExhausted] = useState(false)
   const [stampLimitReached, setStampLimitReached] = useState(false)
+  const [loading, setLoading] = useState(true)
   const readingRequest = useRef(0)
 
   const refreshProgress = () => db.wordProgress.toArray().then(setProgress)
-  useEffect(() => {
-    void Promise.all([refreshProgress(), getAppSettings().then(setSettings)])
-  }, [])
 
-  const masteredIds = useMemo(() => new Set(progress.map((item) => item.wordId)), [progress])
-  const levelUnlocked = (level: number) => level === 1 || wordsForLevel(level - 1).every((word) => masteredIds.has(word.id))
-  const levelWords = selectedLevel ? wordsForLevel(selectedLevel) : []
-  const entry = levelWords[wordIndex]
-
-  const play = () => entry && speakWord(entry, settings?.soundEnabled)
-
-  const resetReadingSession = () => {
+  const resetReadingSession = useCallback(() => {
     readingRequest.current += 1
     setAttempts(0)
     setStatus('idle')
@@ -41,18 +35,30 @@ export default function WordsPage() {
     setCandyEarned(0)
     setDailyRewardExhausted(false)
     setStampLimitReached(false)
-  }
+  }, [])
 
-  const openLevel = (level: number) => {
+  const startNewRound = useCallback(async () => {
     resetReadingSession()
-    setSelectedLevel(level)
+    const stats = await getTodayWordRewardStats()
+    setTodayRewardedCount(stats.rewardedCount)
+    setRoundWords(drawRandomWords(RANDOM_ROUND_SIZE, stats.rewardedWordIds))
+    setRoundPassedIds(new Set())
+    setRoundCandies(0)
+    setRoundFinished(false)
     setWordIndex(0)
-  }
+  }, [resetReadingSession])
 
-  const closeLevel = () => {
-    resetReadingSession()
-    setSelectedLevel(undefined)
-  }
+  useEffect(() => {
+    void Promise.all([
+      refreshProgress(),
+      getAppSettings().then(setSettings),
+      startNewRound()
+    ]).finally(() => setLoading(false))
+  }, [startNewRound])
+
+  const entry = roundWords[wordIndex]
+
+  const play = () => entry && speakWord(entry, settings?.soundEnabled)
 
   const listen = async () => {
     if (!entry || status === 'listening') return
@@ -65,10 +71,20 @@ export default function WordsPage() {
       if (request !== readingRequest.current) return
       const result = await completeWordReading(readingEntry, attempts)
       if (request !== readingRequest.current) return
+      const earned = result.candyGranted ? result.candy.amount : 0
       setStampReward(result.stamp)
-      setCandyEarned(result.candyGranted ? result.candy.amount : 0)
+      setCandyEarned(earned)
       setDailyRewardExhausted(result.dailyRewardExhausted)
       setStampLimitReached(result.stampLimitReached)
+      if (earned > 0) {
+        setRoundCandies((prev) => prev + earned)
+        setTodayRewardedCount((prev) => prev + earned)
+      }
+      setRoundPassedIds((prev) => {
+        const next = new Set(prev)
+        next.add(readingEntry.id)
+        return next
+      })
       if (result.newlyMastered) await refreshProgress()
       if (request === readingRequest.current) setStatus('passed')
     } catch {
@@ -78,47 +94,48 @@ export default function WordsPage() {
 
   const move = (direction: 1 | -1) => {
     resetReadingSession()
-    setWordIndex((current) => Math.min(levelWords.length - 1, Math.max(0, current + direction)))
+    setWordIndex((current) => Math.min(roundWords.length - 1, Math.max(0, current + direction)))
   }
 
-  if (!selectedLevel) {
+  if (loading || !entry) {
+    return <div className="center-page">正在随机抽取 1–2 年级英语单词...</div>
+  }
+
+  if (roundFinished) {
     return (
-      <div className="words-page">
-        <header className="section-heading">
-          <div><span className="eyebrow">英语跟我读</span><h2>选择一颗学习星球</h2></div>
-          <div className="star-count"><Star size={23} fill="currentColor" /> {progress.length}</div>
-        </header>
-        <div className="level-grid">
-          {LEVELS.map((level) => {
-            const words = wordsForLevel(level)
-            const mastered = words.filter((word) => masteredIds.has(word.id)).length
-            const unlocked = levelUnlocked(level)
-            return (
-              <button
-                className={`level-tile ${unlocked ? '' : 'locked'}`}
-                key={level}
-                disabled={!unlocked}
-                onClick={() => openLevel(level)}
-              >
-                <span className="level-number">{unlocked ? level : <Lock size={30} />}</span>
-                <span><strong>第 {level} 关</strong><small>{unlocked ? `${mastered} / ${words.length} 颗星` : '完成上一关解锁'}</small></span>
-                <div className="mini-progress"><span style={{ width: `${mastered / words.length * 100}%` }} /></div>
-              </button>
-            )
-          })}
+      <div className="result-page">
+        <span className="eyebrow">单词跟读完成</span>
+        <div className="sudoku-success">✓</div>
+        <h2>太棒了！完成本轮 {roundWords.length} 个单词</h2>
+        <p>已累计点亮 {progress.length} 颗单词星 · 今日奖励 {Math.min(todayRewardedCount, 20)} / 20 颗糖果（每天前 2 轮可获糖果）</p>
+        <div className="sudoku-rewards">
+          {roundCandies > 0 ? (
+            <span><Candy size={25} /> 本轮获得 {roundCandies} 颗糖果</span>
+          ) : (
+            <strong className="reward-limit-message">今日前两轮糖果奖励已领完，继续跟读也能练口语哦！</strong>
+          )}
+        </div>
+        <div className="result-actions">
+          <button className="button primary" onClick={() => void startNewRound()}>
+            <RotateCcw size={20} /> 再来一轮（随机 {RANDOM_ROUND_SIZE} 词）
+          </button>
+          <a className="button secondary" href="/#/">回到首页</a>
         </div>
       </div>
     )
   }
 
+  const canProceed = status === 'passed' || roundPassedIds.has(entry.id)
+
   return (
     <div className="word-learning">
       <div className="word-topline">
-        <button className="icon-button bordered" onClick={closeLevel} aria-label="返回关卡">
+        <a className="icon-button bordered" href="/#/" aria-label="返回首页">
           <ChevronLeft size={26} />
-        </button>
-        <div className="progress-track"><span style={{ width: `${(wordIndex + 1) / levelWords.length * 100}%` }} /></div>
-        <span>{wordIndex + 1}/{levelWords.length}</span>
+        </a>
+        <div className="progress-track"><span style={{ width: `${(wordIndex + 1) / roundWords.length * 100}%` }} /></div>
+        <span>{wordIndex + 1}/{roundWords.length}</span>
+        <div className="star-count" title="累计点亮单词星"><Star size={20} fill="currentColor" /> {progress.length}</div>
       </div>
 
       <article className="word-card">
@@ -135,7 +152,7 @@ export default function WordsPage() {
             <Check size={32} />
             <strong>
               {dailyRewardExhausted
-                ? '今日英语奖励次数已用完，本次没有糖果或印章奖励'
+                ? '今日前两轮英语奖励已领完，本次没有糖果或印章奖励'
                 : candyEarned > 0
                   ? `读得真棒，本次获得 ${candyEarned} 颗糖果！`
                   : '读得真棒，这个单词今天已经奖励过了！'}
@@ -178,10 +195,17 @@ export default function WordsPage() {
         </button>
         <button
           className="button primary"
-          disabled={status !== 'passed' && !masteredIds.has(entry.id)}
-          onClick={() => wordIndex === levelWords.length - 1 ? closeLevel() : move(1)}
+          disabled={!canProceed}
+          onClick={() => {
+            if (wordIndex === roundWords.length - 1) {
+              resetReadingSession()
+              setRoundFinished(true)
+            } else {
+              move(1)
+            }
+          }}
         >
-          {wordIndex === levelWords.length - 1 ? '完成本关' : '下一个'} <ChevronRight size={22} />
+          {wordIndex === roundWords.length - 1 ? '完成本轮' : '下一个'} <ChevronRight size={22} />
         </button>
       </div>
     </div>

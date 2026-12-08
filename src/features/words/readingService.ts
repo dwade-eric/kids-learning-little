@@ -9,6 +9,24 @@ export function collectReading() {
 
 const WORDS_PER_REWARD_ROUND = 10
 
+export async function getTodayWordRewardStats() {
+  const dayStart = new Date()
+  dayStart.setHours(0, 0, 0, 0)
+  const todayRewards = await db.candyTransactions
+    .where('source')
+    .equals('english-word')
+    .filter((transaction) => (
+      transaction.createdAt >= dayStart.getTime()
+      && transaction.amount > 0
+    ))
+    .toArray()
+  return {
+    rewardedWordIds: new Set(todayRewards.map((transaction) => transaction.referenceId)),
+    rewardedCount: todayRewards.length,
+    maxDailyCandies: WORDS_PER_REWARD_ROUND * 2
+  }
+}
+
 export async function completeWordReading(word: WordEntry, attempts: number) {
   const date = localDate()
   return db.transaction(

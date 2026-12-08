@@ -290,3 +290,33 @@ function seededShuffle(words: WordEntry[], seed: number, levelId: number) {
 export const wordsForLevel = (levelId: number, timestamp = Date.now()) => (
   seededShuffle(scheduledWordsForLevel(levelId), cycleSeed(timestamp), levelId)
 )
+
+export const RANDOM_ROUND_SIZE = 10
+
+function randomShuffle<T>(items: T[]): T[] {
+  const result = [...items]
+  for (let index = result.length - 1; index > 0; index -= 1) {
+    const target = Math.floor(Math.random() * (index + 1))
+    ;[result[index], result[target]] = [result[target], result[index]]
+  }
+  return result
+}
+
+/**
+ * Randomly draws `count` unique Grade 1-2 words from the full 300-word pool.
+ * Prefers words not in `excludeIds` (e.g. already rewarded today) so consecutive rounds don't repeat.
+ */
+export function drawRandomWords(
+  count = RANDOM_ROUND_SIZE,
+  excludeIds?: ReadonlySet<string>
+): WordEntry[] {
+  const preferred = excludeIds?.size
+    ? WORDS.filter((word) => !excludeIds.has(word.id))
+    : WORDS
+  const primary = randomShuffle(preferred).slice(0, count)
+  if (primary.length >= count) return primary
+
+  const picked = new Set(primary.map((word) => word.id))
+  const fallback = randomShuffle(WORDS.filter((word) => !picked.has(word.id)))
+  return [...primary, ...fallback.slice(0, count - primary.length)]
+}
