@@ -7,8 +7,13 @@ import {
   rewardLittleGameStep
 } from '../src/services/littleGameRewards'
 import { COUNTING_ROUND_SIZE, generateCountingRound } from '../src/features/counting/generator'
-import { generatePatternRound, PATTERN_ROUND_SIZE } from '../src/features/pattern/generator'
-import { generateMemoryDeck } from '../src/features/memory/generator'
+import {
+  generatePatternRound,
+  PATTERN_ROUND_SIZE,
+  SEVEN_DAYS_MS,
+  TOKEN_GROUPS
+} from '../src/features/pattern/generator'
+import { generateMemoryDeck, MEMORY_GRID_SIZE, MEMORY_PAIR_COUNT } from '../src/features/memory/generator'
 
 describe('4-year-old little games generators', () => {
   it('generates valid 6-question counting rounds across all modes', () => {
@@ -36,25 +41,50 @@ describe('4-year-old little games generators', () => {
     })
   })
 
-  it('generates valid 6-question pattern train rounds', () => {
-    const round = generatePatternRound()
-    expect(round).toHaveLength(PATTERN_ROUND_SIZE)
-    expect(round.map((q) => q.type)).toEqual(['ABAB', 'ABAB', 'AABB', 'AABB', 'ABCABC', 'ABCABC'])
-    round.forEach((q) => {
+  it('generates progressive 6-question pattern train rounds with 7-day no-repeat and <=20% post-7-day repeat', () => {
+    expect(TOKEN_GROUPS.length).toBeGreaterThanOrEqual(18)
+    const day0 = 1_700_000_000_000
+    const round1 = generatePatternRound(Math.random, { now: day0, history: [], persist: false })
+    expect(round1).toHaveLength(PATTERN_ROUND_SIZE)
+    expect(new Set(round1.map((q) => q.key)).size).toBe(PATTERN_ROUND_SIZE)
+    // Last 2 questions include middle missing car and 4 choices for increased difficulty
+    expect(round1[4].missingIndex).toBe(3)
+    expect(round1[4].options).toHaveLength(4)
+    expect(round1[5].missingIndex).toBe(4)
+    expect(round1[5].options).toHaveLength(4)
+
+    round1.forEach((q) => {
       expect(q.sequence).toHaveLength(5)
-      expect(q.options).toHaveLength(3)
+      expect(q.options.length).toBeGreaterThanOrEqual(3)
       expect(q.options.some((opt) => opt.id === q.expected.id)).toBe(true)
     })
+
+    // Within 7 days: strictly 0 repeats
+    const historyWithinWeek = round1.map((q) => ({ key: q.key, timestamp: day0 }))
+    const roundWithinWeek = generatePatternRound(Math.random, {
+      now: day0 + SEVEN_DAYS_MS - 10_000,
+      history: historyWithinWeek,
+      persist: false
+    })
+    const round1KeySet = new Set(round1.map((q) => q.key))
+    expect(roundWithinWeek.filter((q) => round1KeySet.has(q.key))).toHaveLength(0)
+
+    // After 7 days: at most 20% repeats (<= 1 of 6)
+    const roundAfterWeek = generatePatternRound(Math.random, {
+      now: day0 + SEVEN_DAYS_MS + 10_000,
+      history: historyWithinWeek,
+      persist: false
+    })
+    expect(roundAfterWeek.filter((q) => round1KeySet.has(q.key)).length).toBeLessThanOrEqual(1)
   })
 
-  it('generates paired memory decks for easy (6 cards) and normal (12 cards)', () => {
-    const easy = generateMemoryDeck('easy')
-    expect(easy).toHaveLength(6)
-    expect(new Set(easy.map((c) => c.pairId)).size).toBe(3)
-
-    const normal = generateMemoryDeck('normal')
-    expect(normal).toHaveLength(12)
-    expect(new Set(normal.map((c) => c.pairId)).size).toBe(6)
+  it('generates a 3x3 nine-grid memory deck (4 pairs + 1 center lucky star)', () => {
+    const deck = generateMemoryDeck('nine-grid')
+    expect(deck).toHaveLength(MEMORY_GRID_SIZE)
+    expect(deck[4].isBonusCenter).toBe(true)
+    const playable = deck.filter((c) => !c.isBonusCenter)
+    expect(playable).toHaveLength(MEMORY_PAIR_COUNT * 2)
+    expect(new Set(playable.map((c) => c.pairId)).size).toBe(MEMORY_PAIR_COUNT)
   })
 })
 

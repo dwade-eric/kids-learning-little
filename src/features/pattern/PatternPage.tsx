@@ -135,7 +135,7 @@ export default function PatternPage() {
             <span className="train-car missing">?</span>
           </div>
           <h3>帮小火车补齐空车厢！</h3>
-          <p>每轮 {PATTERN_ROUND_SIZE} 题，从简单到有趣（ABAB → AABB → ABCABC）</p>
+          <p>每轮 {PATTERN_ROUND_SIZE} 题，18 套主题题库 7 天不重样，从简单到进阶挑战！</p>
           <button className="button primary large" onClick={startRound}>
             <Play size={22} /> 开始开火车
           </button>
@@ -204,17 +204,33 @@ export default function PatternPage() {
       <div className={`train-track-card ${shake ? 'shake' : ''} ${status === 'correct' ? 'train-go' : ''}`}>
         <div className="train-row">
           <span className="train-engine" aria-hidden="true">🚂</span>
-          {current.sequence.map((token, idx) => (
-            <div key={idx} className="train-car" style={{ background: token.bg }} aria-label={token.label}>
-              <span>{token.emoji}</span>
-            </div>
-          ))}
-          <div
-            className={`train-car ${status === 'correct' ? 'filled' : 'missing'}`}
-            style={status === 'correct' ? { background: current.expected.bg } : undefined}
-          >
-            <span>{status === 'correct' ? current.expected.emoji : '?'}</span>
-          </div>
+          {(() => {
+            const fullLength = current.sequence.length + 1
+            const cars = []
+            let seqCursor = 0
+            for (let pos = 0; pos < fullLength; pos += 1) {
+              if (pos === current.missingIndex) {
+                cars.push(
+                  <div
+                    key={`missing-${pos}`}
+                    className={`train-car ${status === 'correct' ? 'filled' : 'missing'}`}
+                    style={status === 'correct' ? { background: current.expected.bg } : undefined}
+                  >
+                    <span>{status === 'correct' ? current.expected.emoji : '?'}</span>
+                  </div>
+                )
+              } else {
+                const token = current.sequence[seqCursor]
+                seqCursor += 1
+                cars.push(
+                  <div key={`car-${pos}`} className="train-car" style={{ background: token.bg }} aria-label={token.label}>
+                    <span>{token.emoji}</span>
+                  </div>
+                )
+              }
+            }
+            return cars
+          })()}
         </div>
         <div className="train-rails" aria-hidden="true" />
       </div>

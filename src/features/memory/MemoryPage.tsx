@@ -10,12 +10,11 @@ import {
 } from '../../services/littleGameRewards'
 import { mediaAssetForStamp } from '../../assets/mediaAssets'
 import type { StampReward } from '../../types'
-import { generateMemoryDeck, type MemoryCard, type MemoryDifficulty } from './generator'
+import { generateMemoryDeck, MEMORY_PAIR_COUNT, type MemoryCard } from './generator'
 
 export default function MemoryPage() {
   const [soundEnabled, setSoundEnabled] = useState(true)
   const [quota, setQuota] = useState<TodayGameQuota>({ candiesToday: 0, candyLimit: 10, stampClaimedToday: false })
-  const [difficulty, setDifficulty] = useState<MemoryDifficulty>('easy')
   const [roundId, setRoundId] = useState('')
   const [deck, setDeck] = useState<MemoryCard[]>([])
   const [flippedUids, setFlippedUids] = useState<string[]>([])
@@ -39,11 +38,10 @@ export default function MemoryPage() {
     }
   }, [])
 
-  const startRound = (nextDifficulty: MemoryDifficulty) => {
+  const startRound = () => {
     window.clearTimeout(timerRef.current)
-    setDifficulty(nextDifficulty)
     setRoundId(crypto.randomUUID())
-    setDeck(generateMemoryDeck(nextDifficulty))
+    setDeck(generateMemoryDeck('nine-grid'))
     setFlippedUids([])
     setMatchedPairs(new Set())
     setLocked(false)
@@ -56,7 +54,7 @@ export default function MemoryPage() {
   }
 
   const handleCardTap = (card: MemoryCard) => {
-    if (status !== 'playing' || locked) return
+    if (status !== 'playing' || locked || card.isBonusCenter) return
     if (matchedPairs.has(card.pairId) || flippedUids.includes(card.uid)) return
 
     speakBilingual(card.zh, card.en, soundEnabled)
@@ -88,7 +86,7 @@ export default function MemoryPage() {
         )
       })
 
-      const totalPairs = deck.length / 2
+      const totalPairs = MEMORY_PAIR_COUNT
       if (nextMatched.size >= totalPairs) {
         timerRef.current = window.setTimeout(async () => {
           const stamp = await rewardLittleGameRound('memory', roundId, true)
@@ -124,18 +122,12 @@ export default function MemoryPage() {
           </div>
         </header>
 
-        <div className="little-mode-grid two-col">
-          <button className="little-mode-card featured" onClick={() => startRound('easy')}>
-            <span className="little-mode-emoji">🐣</span>
-            <strong>轻松 2×3（6 张牌）</strong>
-            <small>3 对可爱卡片，翻牌中英双语播报</small>
+        <div className="little-mode-grid">
+          <button className="little-mode-card featured" onClick={() => startRound()}>
+            <span className="little-mode-emoji">🌟</span>
+            <strong>九宫格翻翻乐（3×3）</strong>
+            <small>4 对可爱卡片 + 中央幸运星，翻牌先读英文（0.7倍慢速）再读中文</small>
             <span className="go-chip"><Play size={16} /> 开始翻牌</span>
-          </button>
-          <button className="little-mode-card" onClick={() => startRound('normal')}>
-            <span className="little-mode-emoji">🦊</span>
-            <strong>进阶 3×4（12 张牌）</strong>
-            <small>6 对可爱卡片，挑战超强小记忆</small>
-            <span className="go-chip"><Play size={16} /> 开始挑战</span>
           </button>
         </div>
         <p className="little-rule-hint">每配对成功 1 对奖励 1 颗糖果（每天最多 10 颗）；完成一整局全部配对奖励 1 枚徽章（每天最多 1 枚）。</p>
@@ -144,7 +136,7 @@ export default function MemoryPage() {
   }
 
   if (status === 'completed') {
-    const totalPairs = deck.length / 2
+    const totalPairs = MEMORY_PAIR_COUNT
     return (
       <div className="result-page">
         <div className="result-stars" aria-hidden="true">★ ★ ★</div>
@@ -167,46 +159,46 @@ export default function MemoryPage() {
           </div>
         )}
         <div className="result-actions">
-          <button className="button primary" onClick={() => startRound(difficulty)}>
+          <button className="button primary" onClick={() => startRound()}>
             <RotateCcw size={20} /> 再玩一局
           </button>
-          <button className="button secondary" onClick={() => setStatus('idle')}>切换难度</button>
           <a className="button secondary" href="/#/"><Home size={20} /> 回首页</a>
         </div>
       </div>
     )
   }
 
-  const totalPairs = deck.length / 2
+  const totalPairs = MEMORY_PAIR_COUNT
 
   return (
     <div className="little-play-page">
       <div className="session-progress">
-        <span>已配对 {matchedPairs.size} / {totalPairs} 对</span>
+        <span>九宫格 · 已配对 {matchedPairs.size} / {totalPairs} 对</span>
         <div className="progress-track">
           <span style={{ width: `${(matchedPairs.size / totalPairs) * 100}%` }} />
         </div>
         <span className="quota-inline"><Gem size={15} fill="currentColor" /> {quota.candiesToday}/{quota.candyLimit}</span>
       </div>
 
-      <div className={`memory-board ${difficulty === 'easy' ? 'cols-3' : 'cols-4'}`}>
+      <div className="memory-board cols-3">
         {deck.map((card) => {
-          const matched = matchedPairs.has(card.pairId)
+          const isCenter = Boolean(card.isBonusCenter)
+          const matched = isCenter || matchedPairs.has(card.pairId)
           const revealed = matched || flippedUids.includes(card.uid)
           return (
             <button
               key={card.uid}
               type="button"
-              className={`memory-card ${revealed ? 'revealed' : ''} ${matched ? 'matched' : ''}`}
+              className={`memory-card ${revealed ? 'revealed' : ''} ${matched ? 'matched' : ''} ${isCenter ? 'bonus-center' : ''}`}
               disabled={revealed || locked}
               onClick={() => handleCardTap(card)}
-              aria-label={revealed ? `${card.zh} ${card.en}` : '背面卡片'}
+              aria-label={isCenter ? '九宫格中央幸运星' : revealed ? `${card.en} ${card.zh}` : '背面卡片'}
             >
               {revealed ? (
                 <>
                   <span className="memory-card-emoji">{card.emoji}</span>
-                  <strong>{card.zh}</strong>
-                  <small>{card.en}</small>
+                  <strong>{card.en}</strong>
+                  <small>{card.zh}</small>
                 </>
               ) : (
                 <span className="memory-card-back" aria-hidden="true">🌟</span>

@@ -63,21 +63,25 @@ export function speakChinese(text: string, enabled = true, rate = 0.82) {
   window.speechSynthesis.speak(utterance)
 }
 
+export const MEMORY_ENGLISH_RATE = 0.7
+
 export function speakBilingual(zh: string, en: string, enabled = true) {
   if (!enabled || !('speechSynthesis' in window)) return
   window.speechSynthesis.cancel()
+
+  const enUtterance = new SpeechSynthesisUtterance(en)
+  enUtterance.lang = 'en-US'
+  enUtterance.rate = MEMORY_ENGLISH_RATE
+
   const zhUtterance = new SpeechSynthesisUtterance(zh)
   zhUtterance.lang = 'zh-CN'
   zhUtterance.rate = 0.85
   const mandarinVoice = selectMandarinVoice(window.speechSynthesis.getVoices())
   if (mandarinVoice) zhUtterance.voice = mandarinVoice
 
-  const enUtterance = new SpeechSynthesisUtterance(en)
-  enUtterance.lang = 'en-US'
-  enUtterance.rate = 0.3
-
-  window.speechSynthesis.speak(zhUtterance)
+  // 先读英文（0.7倍慢速），再读中文
   window.speechSynthesis.speak(enUtterance)
+  window.speechSynthesis.speak(zhUtterance)
 }
 
 export function selectMandarinVoice(voices: SpeechSynthesisVoice[]) {
