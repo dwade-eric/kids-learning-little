@@ -41,7 +41,7 @@ export default function MemoryPage() {
   const startRound = () => {
     window.clearTimeout(timerRef.current)
     setRoundId(crypto.randomUUID())
-    setDeck(generateMemoryDeck('nine-grid'))
+    setDeck(generateMemoryDeck('eight-grid'))
     setFlippedUids([])
     setMatchedPairs(new Set())
     setLocked(false)
@@ -54,7 +54,7 @@ export default function MemoryPage() {
   }
 
   const handleCardTap = (card: MemoryCard) => {
-    if (status !== 'playing' || locked || card.isBonusCenter) return
+    if (status !== 'playing' || locked) return
     if (matchedPairs.has(card.pairId) || flippedUids.includes(card.uid)) return
 
     speakBilingual(card.zh, card.en, soundEnabled)
@@ -125,8 +125,8 @@ export default function MemoryPage() {
         <div className="little-mode-grid">
           <button className="little-mode-card featured" onClick={() => startRound()}>
             <span className="little-mode-emoji">🌟</span>
-            <strong>九宫格翻翻乐（3×3）</strong>
-            <small>4 对可爱卡片 + 中央幸运星，翻牌先读英文（0.7倍慢速）再读中文</small>
+            <strong>8 格翻翻乐（2×4）</strong>
+            <small>2 行每行 4 张卡片（共 4 对），翻牌先读英文（0.7倍慢速）再读中文</small>
             <span className="go-chip"><Play size={16} /> 开始翻牌</span>
           </button>
         </div>
@@ -173,26 +173,25 @@ export default function MemoryPage() {
   return (
     <div className="little-play-page">
       <div className="session-progress">
-        <span>九宫格 · 已配对 {matchedPairs.size} / {totalPairs} 对</span>
+        <span>2×4 翻翻乐 · 已配对 {matchedPairs.size} / {totalPairs} 对</span>
         <div className="progress-track">
           <span style={{ width: `${(matchedPairs.size / totalPairs) * 100}%` }} />
         </div>
         <span className="quota-inline"><Gem size={15} fill="currentColor" /> {quota.candiesToday}/{quota.candyLimit}</span>
       </div>
 
-      <div className="memory-board cols-3">
+      <div className="memory-board cols-4">
         {deck.map((card) => {
-          const isCenter = Boolean(card.isBonusCenter)
-          const matched = isCenter || matchedPairs.has(card.pairId)
+          const matched = matchedPairs.has(card.pairId)
           const revealed = matched || flippedUids.includes(card.uid)
           return (
             <button
               key={card.uid}
               type="button"
-              className={`memory-card ${revealed ? 'revealed' : ''} ${matched ? 'matched' : ''} ${isCenter ? 'bonus-center' : ''}`}
+              className={`memory-card ${revealed ? 'revealed' : ''} ${matched ? 'matched' : ''}`}
               disabled={revealed || locked}
               onClick={() => handleCardTap(card)}
-              aria-label={isCenter ? '九宫格中央幸运星' : revealed ? `${card.en} ${card.zh}` : '背面卡片'}
+              aria-label={revealed ? `${card.en} ${card.zh}` : '背面卡片'}
             >
               {revealed ? (
                 <>

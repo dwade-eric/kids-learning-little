@@ -1,4 +1,4 @@
-export type MemoryDifficulty = 'nine-grid'
+export type MemoryDifficulty = 'eight-grid' | 'nine-grid'
 
 export interface MemoryCard {
   uid: string
@@ -6,8 +6,6 @@ export interface MemoryCard {
   emoji: string
   zh: string
   en: string
-  /** True for the decorative lucky-star center cell of the 3x3 nine-grid */
-  isBonusCenter?: boolean
 }
 
 interface MemorySeed {
@@ -17,7 +15,7 @@ interface MemorySeed {
   en: string
 }
 
-export const MEMORY_GRID_SIZE = 9
+export const MEMORY_GRID_SIZE = 8
 export const MEMORY_PAIR_COUNT = 4
 
 const MEMORY_POOL: MemorySeed[] = [
@@ -57,30 +55,19 @@ function shuffle<T>(items: T[], random: () => number): T[] {
 }
 
 /**
- * Generates a 3x3 nine-grid memory deck (9 cells):
- * 4 matching pairs (8 flip cards) + 1 glowing lucky-star center cell at index 4.
+ * Generates a 2x4 eight-grid memory deck (8 cells):
+ * 4 matching pairs (8 flip cards), 2 rows of 4 cards.
  */
 export function generateMemoryDeck(
-  _difficulty: MemoryDifficulty = 'nine-grid',
+  _difficulty: MemoryDifficulty = 'eight-grid',
   random: () => number = Math.random
 ): MemoryCard[] {
   const chosen = shuffle(MEMORY_POOL, random).slice(0, MEMORY_PAIR_COUNT)
-  const pairCards = shuffle(
+  return shuffle(
     chosen.flatMap<MemoryCard>((seed) => [
       { ...seed, uid: `${seed.pairId}-a` },
       { ...seed, uid: `${seed.pairId}-b` }
     ]),
     random
   )
-
-  const centerCard: MemoryCard = {
-    uid: 'center-lucky-star',
-    pairId: '__bonus_center__',
-    emoji: '⭐',
-    zh: '幸运星',
-    en: 'star',
-    isBonusCenter: true
-  }
-
-  return [...pairCards.slice(0, 4), centerCard, ...pairCards.slice(4)]
 }

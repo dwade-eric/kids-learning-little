@@ -76,15 +76,24 @@ describe('4-year-old little games generators', () => {
       persist: false
     })
     expect(roundAfterWeek.filter((q) => round1KeySet.has(q.key)).length).toBeLessThanOrEqual(1)
+
+    // Invariant across 50 rounds: expected token is always visible in the train and never ambiguous
+    for (let run = 0; run < 50; run += 1) {
+      const round = generatePatternRound(Math.random, { now: day0 + run * 1000, history: [], persist: false })
+      for (const q of round) {
+        expect(q.sequence.some((t) => t.id === q.expected.id)).toBe(true)
+        expect(q.type === 'ABAC' && q.missingIndex === 3).toBe(false)
+        expect(q.type === 'ABBA' && q.missingIndex === 4).toBe(false)
+      }
+    }
   })
 
-  it('generates a 3x3 nine-grid memory deck (4 pairs + 1 center lucky star)', () => {
-    const deck = generateMemoryDeck('nine-grid')
+  it('generates a 2x4 eight-grid memory deck (4 pairs, 8 cards)', () => {
+    const deck = generateMemoryDeck('eight-grid')
+    expect(MEMORY_GRID_SIZE).toBe(8)
     expect(deck).toHaveLength(MEMORY_GRID_SIZE)
-    expect(deck[4].isBonusCenter).toBe(true)
-    const playable = deck.filter((c) => !c.isBonusCenter)
-    expect(playable).toHaveLength(MEMORY_PAIR_COUNT * 2)
-    expect(new Set(playable.map((c) => c.pairId)).size).toBe(MEMORY_PAIR_COUNT)
+    expect(deck).toHaveLength(MEMORY_PAIR_COUNT * 2)
+    expect(new Set(deck.map((c) => c.pairId)).size).toBe(MEMORY_PAIR_COUNT)
   })
 })
 

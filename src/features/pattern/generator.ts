@@ -243,7 +243,7 @@ export function savePatternHistory(entries: PatternHistoryEntry[], now = Date.no
   }
 }
 
-function buildFullSixCars(type: PatternType, tokens: PatternToken[]): PatternToken[] {
+export function buildFullSixCars(type: PatternType, tokens: PatternToken[]): PatternToken[] {
   const [a, b, c, d] = tokens
   switch (type) {
     case 'ABAB':
@@ -328,14 +328,17 @@ export function generatePatternRound(
   const maxExpiredRepeats = Math.floor(PATTERN_ROUND_SIZE * POST_WEEK_MAX_REPEAT_RATIO)
   let expiredRepeatsUsed = 0
 
-  // Progressive 6-slot blueprint (from friendly warm-up to slightly harder challenges)
+  // Progressive 6-slot blueprint (from friendly warm-up to slightly harder challenges).
+  // Every (type, missingIndex) pair is chosen so the expected token always appears in the
+  // visible train and the visible sequence uniquely determines a single unambiguous answer
+  // (e.g. never ABAC@3 where C is unseen, and never ABBA@4 which collides with ABB@4).
   const slotBlueprints: Array<{ types: PatternType[]; missingIndex: number; fourOptions: boolean }> = [
     { types: ['ABAB', 'AABB'], missingIndex: 5, fourOptions: false },
     { types: ['AAB', 'ABB'], missingIndex: 5, fourOptions: false },
-    { types: ['ABCABC', 'ABAC'], missingIndex: 5, fourOptions: false },
-    { types: ['ABCABC', 'ABBA'], missingIndex: 5, fourOptions: true },
-    { types: ['AABB', 'AAB', 'ABB', 'ABAC'], missingIndex: 3, fourOptions: true },
-    { types: ['ABCABC', 'ABCD', 'ABBA'], missingIndex: 4, fourOptions: true }
+    { types: ['ABCABC', 'ABCD'], missingIndex: 5, fourOptions: false },
+    { types: ['ABCABC', 'ABBA', 'ABCD'], missingIndex: 5, fourOptions: true },
+    { types: ['ABAB', 'AABB', 'AAB', 'ABB', 'ABCABC'], missingIndex: 3, fourOptions: true },
+    { types: ['ABAB', 'AAB', 'ABB', 'ABCABC', 'ABAC', 'ABCD'], missingIndex: 4, fourOptions: true }
   ]
 
   const shuffledGroups = shuffle(TOKEN_GROUPS, random)

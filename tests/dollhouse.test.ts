@@ -257,7 +257,8 @@ describe('dollhouse catalog & core gameplay service', () => {
     expect(hammockRes.durationSeconds).toBe(20)
     expect(hammockRes.balance).toBe(beforeHammock - 5)
     expect(FOREST_ANIMALS).toHaveLength(17)
-    expect(FOREST_ANIMALS.some((a) => a.id === pickRandomForestAnimal().id)).toBe(true)
+    const pickedAnimal = pickRandomForestAnimal()
+    expect(FOREST_ANIMALS.some((a) => a.id === pickedAnimal.id)).toBe(true)
 
     // Swimming pool ocean swim costs 10 candies for 20 seconds and randomly picks 2 distinct sea creatures from 9
     await buyDollhouseItem('swimming-pool-v1')
@@ -287,5 +288,43 @@ describe('dollhouse catalog & core gameplay service', () => {
     // Rejects when candy balance < 2
     await db.candyWallet.put({ id: 'primary', balance: 1, updatedAt: Date.now() })
     await expect(playPlaygroundFacility('playground-v1', 'play-req-2')).rejects.toThrow('INSUFFICIENT_CANDY')
+  })
+
+  it('sells strictly one copy at a time when owning 2 slides and ignores duplicate sell requestIds', async () => {
+    const now = Date.now()
+    await db.dollhouseInventory.put({
+      itemId: 'playground-v2',
+      familyId: 'playground',
+      variantIndex: 2,
+      tier: 2,
+      ownedCount: 2,
+      placedCount: 2,
+      everOwned: true,
+      firstAcquiredAt: now,
+      updatedAt: now
+    })
+    await db.dollhousePlacements.bulkPut([
+      { slotId: 'free:garden:slide-1', sceneId: 'garden', itemId: 'playground-v2', x: 300, y: 480, scale: 1, placedAt: now, updatedAt: now },
+      { slotId: 'free:garden:slide-2', sceneId: 'garden', itemId: 'playground-v2', x: 620, y: 480, scale: 1, placedAt: now + 100, updatedAt: now + 100 }
+    ])
+
+    // First sell removes strictly 1 slide, leaving 1 slide owned and placed
+    const firstSell = await sellDollhouseItem('playground-v2', 'sell-slide-once')
+    expect(firstSell.refund).toBeGreaterThanOrEqual(1)
+    expect(firstSell.inventoryRow.ownedCount).toBe(1)
+    expect(firstSell.inventoryRow.placedCount).toBe(1)
+    expect(await db.dollhousePlacements.where('itemId').equals('playground-v2').count()).toBe(1)
+
+    // Duplicate rapid tap with same requestId is a no-op (does not sell the 2nd slide)
+    const dupSell = await sellDollhouseItem('playground-v2', 'sell-slide-once')
+    expect(dupSell.refund).toBe(0)
+    expect(dupSell.inventoryRow.ownedCount).toBe(1)
+    expect(await db.dollhousePlacements.where('itemId').equals('playground-v2').count()).toBe(1)
+
+    // Second distinct sell removes the remaining 1 slide
+    const secondSell = await sellDollhouseItem('playground-v2', 'sell-slide-twice')
+    expect(secondSell.inventoryRow.ownedCount).toBe(0)
+    expect(secondSell.inventoryRow.placedCount).toBe(0)
+    expect(await db.dollhousePlacements.where('itemId').equals('playground-v2').count()).toBe(0)
   })
 })
