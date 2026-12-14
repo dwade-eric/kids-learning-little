@@ -14,7 +14,8 @@ import {
   getLevelProgress,
   isLevelUnlocked,
   readingDurationMs,
-  readingItems
+  readingItems,
+  sortPoetryLevels
 } from './poetryService'
 
 const POETRY_LEVEL_IDS = Array.from({ length: POETRY_LEVEL_COUNT }, (_, index) => index + 1)
@@ -99,6 +100,7 @@ export default function TangPoetryPage() {
   }
 
   if (!level) {
+    const sortedLevelIds = sortPoetryLevels(POETRY_LEVEL_IDS, completed)
     return (
       <div className="poetry-page">
         <header className="section-heading">
@@ -106,13 +108,23 @@ export default function TangPoetryPage() {
           <span className="star-count"><Award size={22} /> 今日 {todayCount}/{DAILY_LEVEL_LIMIT} 关</span>
         </header>
         <div className="level-grid">
-          {POETRY_LEVEL_IDS.map((id) => {
-            const unlocked = id === 1 || completed[id - 1]
-            const blockedToday = todayCount >= DAILY_LEVEL_LIMIT && !completed[id]
+          {sortedLevelIds.map((id) => {
+            const isDone = Boolean(completed[id])
+            const unlocked = id === 1 || Boolean(completed[id - 1])
+            const blockedToday = todayCount >= DAILY_LEVEL_LIMIT && !isDone
+            const isCurrent = unlocked && !isDone
             return (
-              <button className={`level-tile ${unlocked && !blockedToday ? '' : 'locked'}`} key={id} disabled={!unlocked || blockedToday} onClick={() => void open(id)}>
+              <button
+                className={`level-tile ${unlocked && !blockedToday ? '' : 'locked'} ${isCurrent ? 'current' : ''}`}
+                key={id}
+                disabled={!unlocked || blockedToday}
+                onClick={() => void open(id)}
+              >
                 <span className="level-number">{unlocked && !blockedToday ? id : <Lock size={30} />}</span>
-                <span><strong>第 {id} 关</strong><small>{completed[id] ? '已完成' : blockedToday ? '明天再来' : unlocked ? '隔两关复习 · 每首两遍' : '完成上一关解锁'}</small></span>
+                <span>
+                  <strong>第 {id} 关{isCurrent ? ' · 待闯关' : ''}</strong>
+                  <small>{isDone ? '已完成' : blockedToday ? '明天再来' : unlocked ? '隔两关复习 · 每首两遍' : '完成上一关解锁'}</small>
+                </span>
               </button>
             )
           })}

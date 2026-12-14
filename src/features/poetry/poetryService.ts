@@ -130,3 +130,19 @@ export function readingDurationMs(text: string) {
   const characters = text.replace(/[\s，。！？、：；“”‘’（）]/g, '').length
   return Math.max(3_000, Math.ceil(Math.max(1, characters) / 5) * 3_000)
 }
+
+export function sortPoetryLevels(levelIds: readonly number[], completed: Record<number, boolean>) {
+  return [...levelIds].sort((a, b) => {
+    const rank = (id: number) => {
+      const isDone = Boolean(completed[id])
+      const unlocked = id === 1 || Boolean(completed[id - 1])
+      if (unlocked && !isDone) return 0
+      if (isDone) return 1
+      return 2
+    }
+    const rankDiff = rank(a) - rank(b)
+    if (rankDiff !== 0) return rankDiff
+    if (completed[a] && completed[b]) return b - a
+    return a - b
+  })
+}

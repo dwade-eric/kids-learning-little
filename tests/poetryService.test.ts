@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '../src/services/db'
 import { POEMS, POETRY_LEVEL_COUNT, POETRY_LEVELS } from '../src/data/poems'
-import { completePoetryItem, completePoetryLevel, getLevelPlan, readingDurationMs, readingItems } from '../src/features/poetry/poetryService'
+import { completePoetryItem, completePoetryLevel, getLevelPlan, readingDurationMs, readingItems, sortPoetryLevels } from '../src/features/poetry/poetryService'
 
 describe('poetry learning', () => {
   beforeEach(async () => {
@@ -72,5 +72,11 @@ describe('poetry learning', () => {
     await db.poetryLevelProgress.update(3, { status: 'completed' })
     const fourth = await getLevelPlan(4)
     expect(fourth.some((poem) => first.some((item) => item.id === poem.id))).toBe(true)
+  })
+
+  it('pins the nearest unpassed unlocked level first, followed by completed descending and locked ascending', () => {
+    expect(sortPoetryLevels([1, 2, 3, 4, 5], {})).toEqual([1, 2, 3, 4, 5])
+    expect(sortPoetryLevels([1, 2, 3, 4, 5, 6], { 1: true, 2: true, 3: true })).toEqual([4, 3, 2, 1, 5, 6])
+    expect(sortPoetryLevels([1, 2, 3], { 1: true, 2: true, 3: true })).toEqual([3, 2, 1])
   })
 })
