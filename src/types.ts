@@ -243,6 +243,7 @@ export interface DollhouseInventoryRow {
   placedCount: number
   everOwned: boolean
   firstAcquiredAt: number
+  expiresAtList?: number[]
   updatedAt: number
 }
 
