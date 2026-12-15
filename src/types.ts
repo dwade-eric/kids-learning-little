@@ -124,6 +124,7 @@ export type CandySource =
   | 'dollhouse-gacha-refund'
   | 'dollhouse-milestone'
   | 'dollhouse-playground-play'
+  | 'dollhouse-christmas-festival'
   | 'parent-grant'
   | 'dollhouse-diamond-exchange'
 
@@ -229,6 +230,7 @@ export interface DollhouseState {
   gachaPityT5: number
   claimedMilestoneLevels: number[]
   completedFamilyIds: string[]
+  lastChristmasFestivalDate?: string
   updatedAt: number
 }
 
