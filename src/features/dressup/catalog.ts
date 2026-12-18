@@ -15,21 +15,13 @@ export const SLOT_LABELS: Record<EquipmentSlot, string> = {
   background: '背景'
 }
 
-export const ORIGINAL_PRICE_LEVELS = [30, 45, 60, 80, 100, 120, 140, 160, 180, 200]
-export const ORIGINAL_PREMIUM_PRICE_LEVELS = [100, 150, 200, 250, 300, 340, 380, 420, 460, 500]
-export const ORIGINAL_LUXURY_PRICE_LEVELS = [400, 500, 700]
-export const ORIGINAL_CAPE_PRICE_LEVELS = [200, 240, 280, 320, 380]
-export const ORIGINAL_WINGS_PRICE_LEVELS = [200, 240, 290, 340, 400, 460]
-export const ORIGINAL_BACKGROUND_PRICE_LEVELS = [200, 240, 280, 320, 360]
+export const CAPE_PRICE_LEVELS = [200, 240, 280, 320, 380]
+export const WINGS_PRICE_LEVELS = [200, 240, 290, 340, 400, 460]
+export const BACKGROUND_PRICE_LEVELS = [200, 240, 280, 320, 360]
 
-const quarterPrice = (price: number) => Math.max(1, Math.round(price / 4))
-
-export const PRICE_LEVELS = ORIGINAL_PRICE_LEVELS.map(quarterPrice)
-export const PREMIUM_PRICE_LEVELS = ORIGINAL_PREMIUM_PRICE_LEVELS.map(quarterPrice)
-export const LUXURY_PRICE_LEVELS = ORIGINAL_LUXURY_PRICE_LEVELS.map(quarterPrice)
-export const CAPE_PRICE_LEVELS = ORIGINAL_CAPE_PRICE_LEVELS.map((price) => price * 2)
-export const WINGS_PRICE_LEVELS = ORIGINAL_WINGS_PRICE_LEVELS.map(quarterPrice)
-export const BACKGROUND_PRICE_LEVELS = ORIGINAL_BACKGROUND_PRICE_LEVELS.map((price) => price * 2)
+const PRICE_LEVELS = [30, 45, 60, 80, 100, 120, 140, 160, 180, 200]
+export const PREMIUM_PRICE_LEVELS = [100, 150, 200, 250, 300, 340, 380, 420, 460, 500]
+export const LUXURY_PRICE_LEVELS = [200, 250, 350]
 const ANIMATED_ITEM_IDS = new Set(['clip-halo', 'necklace-orbit', 'weapon-moonstaff'])
 
 type CatalogSeed = Omit<EquipmentItem, 'price' | 'rarity' | 'animated'>
@@ -48,7 +40,7 @@ function premiumPriced(items: CatalogSeed[]): EquipmentItem[] {
     ...item,
     price: PREMIUM_PRICE_LEVELS[index],
     rarity: index >= 9 ? 'legendary' : index >= 7 ? 'epic' : index >= 4 ? 'rare' : 'classic',
-    animated: ORIGINAL_PREMIUM_PRICE_LEVELS[index] >= 300
+    animated: PREMIUM_PRICE_LEVELS[index] >= 300
   }))
 }
 
