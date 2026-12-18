@@ -143,6 +143,7 @@ export type EquipmentSlot =
   | 'hat'
   | 'glasses'
   | 'cape'
+  | 'wings'
   | 'top'
   | 'dress'
   | 'shoes'

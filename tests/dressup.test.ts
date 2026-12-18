@@ -46,9 +46,11 @@ describe('dress-up shop', () => {
         ? 175
         : item.slot === 'hat' || item.slot === 'glasses'
           ? 125
-          : item.slot === 'cape'
-            ? 760
-            : item.slot === 'background' ? 720 : 50
+          : item.slot === 'wings'
+            ? 115
+            : item.slot === 'cape'
+              ? 760
+              : item.slot === 'background' ? 720 : 50
       expect(item.price).toBeLessThanOrEqual(maximum)
     })
 
@@ -57,6 +59,7 @@ describe('dress-up shop', () => {
       hat: 10,
       glasses: 10,
       cape: 5,
+      wings: 6,
       top: 13,
       dress: 13,
       shoes: 10,
@@ -65,7 +68,7 @@ describe('dress-up shop', () => {
       weapon: 10,
       background: 5
     })
-    expect(EQUIPMENT_CATALOG.filter((item) => item.animated)).toHaveLength(21)
+    expect(EQUIPMENT_CATALOG.filter((item) => item.animated)).toHaveLength(25)
   })
 
   it('prices base tiers at a rounded quarter and capes/backgrounds at 2x original value without discount', () => {
